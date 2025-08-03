@@ -1,0 +1,223 @@
+{
+  "name": "My workflow 5",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "3bd5eb95-3ab7-4f00-861f-22fde62fd87d",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "13ad9d3e-9dd3-463f-aefd-605b53e1be74",
+      "name": "Webhook",
+      "webhookId": "3bd5eb95-3ab7-4f00-861f-22fde62fd87d"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawFields = $json.body?.data?.fields || [];\n\nconst fieldMap = {\n  \"whtats your full name?\": \"full_name\",\n  \"enter your email\": \"email\",\n  \"service type\": \"service_type\",\n  \"budget?\": \"budget\",\n  \"phone number\": \"phone\",\n  \"urgency level\": \"urgency\"\n};\n\nconst data = {};\n\nrawFields.forEach(f => {\n  const label = f.label?.toLowerCase().trim();\n  const key = fieldMap[label];\n  if (key) {\n    if (f.type === 'DROPDOWN' && Array.isArray(f.value)) {\n      const selected = f.options?.find(o => o.id === f.value[0]);\n      data[key] = selected?.text || '';\n    } else {\n      data[key] = Array.isArray(f.value) ? f.value[0] : f.value;\n    }\n  }\n});\n\nconst { full_name, email, service_type, budget, phone, urgency } = data;\n\nconst client = {\n  name: full_name,\n  email: email,\n  phone: phone\n};\n\nconst matter = {\n  type: service_type,\n  budget: parseFloat(budget),\n  urgency: urgency,\n  source: \"Tally Form Intake\",\n  assigned_to: String(service_type || '').toLowerCase() === 'immigration' ? \"Team A\" : \"General Intake\",\n  status: \"open\"\n};\n\nconst lead_status = (matter.budget >= 5000 && String(matter.urgency).toLowerCase() === 'high')\n  ? \"Hot Lead\"\n  : \"Normal Lead\";\n\nreturn [{\n  json: {\n    client,\n    matter,\n    lead_status\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "0b7e4319-d416-42a5-9302-eaf06a6d1311",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot7816645964:AAE_XasAoj8K7mQSFrt_Q5vZImn4YWENsds/sendMessage ",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "2093865986"
+            },
+            {
+              "name": "text",
+              "value": "={{ \n  \"📨 New Lead\\n\" +\n  \"👤 \" + $json.client.name + \"\\n\" +\n  \"📧 \" + $json.client.email + \"\\n\" +\n  \"📞 \" + $json.client.phone + \"\\n\" +\n  \"📂 Service: \" + $json.matter.type + \"\\n\" +\n  \"💰 Budget: \" + $json.matter.budget + \"\\n\" +\n  \"⚡️ Urgency: \" + $json.matter.urgency + \"\\n\" +\n  \"🏷️ Lead Status: \" + $json.lead_status\n}}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "0f80e61e-ef33-476a-9704-a90e3370730f",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1mciTTAfZDaa9a0qaG-yzdYOTWyxayrM9u9XUQmWhFXo",
+          "mode": "list",
+          "cachedResultName": "leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mciTTAfZDaa9a0qaG-yzdYOTWyxayrM9u9XUQmWhFXo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mciTTAfZDaa9a0qaG-yzdYOTWyxayrM9u9XUQmWhFXo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name ": "={{ $('Code').item.json.client.name }}",
+            "Email ": "={{ $('Code').item.json.client.email }}",
+            "Phone ": "={{ $('Code').item.json.client.phone }}",
+            "Service ": "={{ $('Code').item.json.matter.type }}",
+            "Budget ": "={{ $('Code').item.json.matter.budget }}",
+            "Urgency ": "={{ $('Code').item.json.matter.urgency }}",
+            "Status": "={{ $('Code').item.json.lead_status }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name ",
+              "displayName": "Name ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email ",
+              "displayName": "Email ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone ",
+              "displayName": "Phone ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Service ",
+              "displayName": "Service ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget ",
+              "displayName": "Budget ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Urgency ",
+              "displayName": "Urgency ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        660,
+        0
+      ],
+      "id": "fd4889d8-6de1-463e-bce5-8f3591a94041",
+      "name": "Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "qOJt32qr5XSq0CqS",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "527de1a6-7e36-4969-bda5-02d3ed6b35d4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3a0654f3c2bc175c7e649cc39c23ad0cdae7255919816419031b7e7d08362796"
+  },
+  "id": "csVPveJkFZYVX8ah",
+  "tags": []
+}
